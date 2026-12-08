@@ -1,10 +1,11 @@
 use netstat2::{
     get_sockets_info, AddressFamilyFlags, ProtocolFlags, ProtocolSocketInfo, TcpState,
 };
+use serde::Serialize;
 use std::collections::{BTreeMap, HashSet};
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct PortEntry {
     pub port: u16,
     pub protocol: &'static str,
@@ -13,6 +14,7 @@ pub struct PortEntry {
     pub process_name: String,
     pub cpu_percent: f32,
     pub memory_bytes: u64,
+    pub memory_label: String,
     pub command: String,
     pub is_dev_port: bool,
 }
@@ -57,7 +59,6 @@ pub fn collect_listening_ports(sys: &mut System) -> Vec<PortEntry> {
         Err(_) => return Vec::new(),
     };
 
-    // Deduplicate by (port, protocol, pid) while preferring IPv4/localhost display
     let mut seen: HashSet<(u16, &'static str, u32)> = HashSet::new();
     let mut grouped: BTreeMap<(u16, &'static str, u32), PortEntry> = BTreeMap::new();
 
@@ -134,6 +135,7 @@ pub fn collect_listening_ports(sys: &mut System) -> Vec<PortEntry> {
                     process_name,
                     cpu_percent,
                     memory_bytes,
+                    memory_label: format_bytes(memory_bytes),
                     command,
                     is_dev_port,
                 },
@@ -141,7 +143,14 @@ pub fn collect_listening_ports(sys: &mut System) -> Vec<PortEntry> {
         }
     }
 
-    grouped.into_values().collect()
+    let mut entries: Vec<PortEntry> = grouped.into_values().collect();
+    entries.sort_by(|a, b| {
+        b.is_dev_port
+            .cmp(&a.is_dev_port)
+            .then_with(|| a.port.cmp(&b.port))
+            .then_with(|| a.pid.cmp(&b.pid))
+    });
+    entries
 }
 
 pub fn format_bind_addr(addr: &str) -> String {

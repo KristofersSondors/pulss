@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pulss</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --panel: #111116;
+    --panel-2: #17171e;
+    --border: #24242f;
+    --border-hi: #343445;
+    --text: #f1f1f5;
+    --muted: #8a8a9e;
+    --accent: #34d399;
+    --accent-bg: rgba(52, 211, 153, 0.12);
+    --cyan: #38bdf8;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --red-bg: rgba(248, 113, 113, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    user-select: none;
+  }
+  .mono { font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace; }
+  .shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 16px 20px 14px;
+    gap: 14px;
+  }
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(52, 211, 153, 0.7);
+  }
+  .brand h1 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .meta {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search {
+    width: 240px;
+    height: 32px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 0 10px 0 30px;
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 120ms ease;
+  }
+  .search:focus { border-color: var(--cyan); }
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    color: var(--muted);
+    font-size: 12px;
+    pointer-events: none;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 120ms ease;
+  }
+  .seg button.active {
+    background: var(--panel-2);
+    color: var(--text);
+  }
+  .btn {
+    height: 32px;
+    padding: 0 11px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 120ms ease, background 120ms ease;
+  }
+  .btn:hover { border-color: var(--border-hi); background: var(--panel-2); }
+
+  /* Metrics strip */
+  .metrics {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 0.7fr;
+    gap: 12px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .val {
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .sub {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .spark {
+    width: 100%;
+    height: 36px;
+    display: block;
+  }
+  .bar-track {
+    width: 100%;
+    height: 10px;
+    background: #1b1b24;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+    transition: width 250ms ease;
+  }
+
+  /* Table */
+  .table-card {
+    flex: 1;
+    min-height: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .table-scroll {
+    flex: 1;
+    overflow-y: auto;
+  }
+  .table-scroll::-webkit-scrollbar { width: 8px; }
+  .table-scroll::-webkit-scrollbar-thumb { background: #262633; border-radius: 4px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #13131a;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 9px 12px;
+    cursor: pointer;
+  }
+  thead th:hover { color: var(--text); }
+  tbody tr {
+    border-bottom: 1px solid rgba(36, 36, 47, 0.55);
+    cursor: pointer;
+    transition: background 90ms ease;
+  }
+  tbody tr:hover { background: #181822; }
+  tbody tr.selected { background: #1d2030; }
+  tbody td {
+    padding: 9px 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .port-pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 12.5px;
+  }
+  .port-dev { color: var(--accent); background: var(--accent-bg); }
+  .port-sys { color: var(--text); background: #1d1d26; }
+  .proto-tcp { color: var(--cyan); font-weight: 600; }
+  .proto-udp { color: var(--amber); font-weight: 600; }
+  .kill-btn {
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    background: var(--red-bg);
+    color: var(--red);
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 120ms ease;
+  }
+  .kill-btn:hover { background: var(--red); color: #09090b; }
+  .kill-btn.confirm { background: var(--red); color: #09090b; border-color: var(--red); }
+
+  /* Command footer */
+  .cmdbar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 38px;
+  }
+  .cmd-text {
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    user-select: text;
+  }
+  .toast-ok { color: var(--accent); font-weight: 600; }
+  .toast-err { color: var(--red); font-weight: 600; }
+  .empty {
+    text-align: center;
+    padding: 48px 16px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>PULSS</h1>
+      <span class="meta mono" id="hostMeta">v2.0.0</span>
+    </div>
+    <div class="controls">
+      <div class="search-wrap">
+        <span class="search-icon">/</span>
+        <input id="search" class="search mono" placeholder="Filter port, PID, process..." />
+      </div>
+      <div class="seg">
+        <button id="btnDev" class="active">Dev Ports</button>
+        <button id="btnAll">All Ports</button>
+      </div>
+      <button id="btnRefresh" class="btn">Refresh</button>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="card">
+      <div class="card-head">
+        <span class="label">CPU</span>
+        <div>
+          <span class="val mono" id="cpuVal" style="color:var(--accent)">0.0%</span>
+          <span class="sub mono" id="cpuCores"></span>
+        </div>
+      </div>
+      <svg class="spark" id="cpuSpark" viewBox="0 0 300 36" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="label">Memory</span>
+        <span class="val mono" id="memPct" style="color:var(--cyan)">0.0%</span>
+      </div>
+      <div class="sub mono" id="memLabel">0 GB / 0 GB</div>
+      <div class="bar-track"><div class="bar-fill" id="memBar" style="width:0%"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="label">Listening</span>
+        <span class="val mono" id="portCount">0</span>
+      </div>
+      <div class="sub" id="devCount">0 dev ports active</div>
+      <div class="sub mono" style="margin-top:auto;font-size:11px">1s live refresh</div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:105px" data-sort="port">Port</th>
+            <th style="width:72px" data-sort="protocol">Proto</th>
+            <th style="width:140px" data-sort="address">Bind</th>
+            <th style="width:86px" data-sort="pid">PID</th>
+            <th data-sort="process_name">Process</th>
+            <th style="width:82px" data-sort="cpu_percent">CPU</th>
+            <th style="width:96px" data-sort="memory_bytes">RAM</th>
+            <th style="width:96px;text-align:right">Action</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="cmdbar">
+    <span class="label" id="cmdBadge">CMD</span>
+    <div class="cmd-text mono" id="cmdText">Select a port to inspect its full command line.</div>
+    <span class="sub mono">Press / to search</span>
+  </div>
+</div>
+
+<script>
+  let state = { ports: [], cpu_history: [], cpu_usage: 0, cpu_cores: 0, mem_used_label: "", mem_total_label: "", mem_pct: 0, hostname: "" };
+  let devOnly = true;
+  let searchQuery = "";
+  let sortKey = "port";
+  let sortAsc = true;
+  let selectedKey = null;
+  let armedKillKey = null;
+  let toast = null;
+  let toastTimer = null;
+
+  const $ = id => document.getElementById(id);
+
+  function post(msg) {
+    if (window.ipc && window.ipc.postMessage) {
+      window.ipc.postMessage(JSON.stringify(msg));
+    }
+  }
+
+  window.__pulssUpdate = function(payload) {
+    state = payload;
+    render();
+  };
+
+  window.__pulssToast = function(msg, isError) {
+    toast = { msg, isError };
+    armedKillKey = null;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast = null; renderFooter(); }, 4000);
+    renderFooter();
+  };
+
+  function rowKey(p) { return `${p.port}-${p.protocol}-${p.pid}`; }
+
+  function renderSparkline(hist) {
+    const svg = $("cpuSpark");
+    if (!hist || hist.length < 2) return;
+    const w = 300, h = 36;
+    const step = w / (hist.length - 1);
+    const pts = hist.map((v, i) => `${(i * step).toFixed(1)},${(h - Math.max(2, (v / 100) * (h - 4))).toFixed(1)}`);
+    const line = `M ${pts.join(" L ")}`;
+    const area = `${line} L ${w},${h} L 0,${h} Z`;
+    const color = state.cpu_usage > 85 ? "#f87171" : state.cpu_usage > 60 ? "#fbbf24" : "#34d399";
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${color}" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="${color}" stop-opacity="0.02"/>
+        </linearGradient>
+      </defs>
+      <path d="${area}" fill="url(#cg)" />
+      <path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" />
+    `;
+    $("cpuVal").style.color = color;
+  }
+
+  function filteredPorts() {
+    const q = searchQuery.trim().toLowerCase();
+    let list = state.ports.filter(p => {
+      if (devOnly && !p.is_dev_port) return false;
+      if (!q) return true;
+      return String(p.port).includes(q)
+        || String(p.pid).includes(q)
+        || p.process_name.toLowerCase().includes(q)
+        || p.command.toLowerCase().includes(q)
+        || p.address.toLowerCase().includes(q);
+    });
+    list.sort((a, b) => {
+      let d = 0;
+      if (sortKey === "port") d = (b.is_dev_port - a.is_dev_port) || (a.port - b.port);
+      else if (typeof a[sortKey] === "number") d = a[sortKey] - b[sortKey];
+      else d = String(a[sortKey]).localeCompare(String(b[sortKey]));
+      return sortAsc ? d : -d;
+    });
+    return list;
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function renderFooter(list) {
+    if (toast) {
+      $("cmdBadge").textContent = toast.isError ? "ERR" : "OK";
+      $("cmdText").innerHTML = `<span class="${toast.isError ? "toast-err" : "toast-ok"}">${esc(toast.msg)}</span>`;
+      return;
+    }
+    $("cmdBadge").textContent = "CMD";
+    const items = list || filteredPorts();
+    const sel = items.find(p => rowKey(p) === selectedKey) || items[0];
+    $("cmdText").textContent = sel ? (sel.command || sel.process_name) : "No matching listening ports.";
+  }
+
+  function render() {
+    $("hostMeta").textContent = `v2.0.0 · ${state.hostname}`;
+    $("cpuVal").textContent = `${state.cpu_usage.toFixed(1)}%`;
+    $("cpuCores").textContent = `(${state.cpu_cores} cores)`;
+    renderSparkline(state.cpu_history);
+
+    $("memPct").textContent = `${state.mem_pct.toFixed(1)}%`;
+    $("memLabel").textContent = `${state.mem_used_label} / ${state.mem_total_label}`;
+    $("memBar").style.width = `${Math.min(100, state.mem_pct).toFixed(1)}%`;
+
+    const devTotal = state.ports.filter(p => p.is_dev_port).length;
+    const list = filteredPorts();
+    $("portCount").textContent = list.length;
+    $("devCount").textContent = `${devTotal} dev ports active`;
+
+    const tbody = $("tbody");
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="8" class="empty">No listening ports match your filter.${devOnly ? " Try switching to All Ports." : ""}</td></tr>`;
+      renderFooter(list);
+      return;
+    }
+    if (!selectedKey || !list.some(p => rowKey(p) === selectedKey)) {
+      selectedKey = rowKey(list[0]);
+    }
+    tbody.innerHTML = list.map(p => {
+      const k = rowKey(p);
+      const isSel = k === selectedKey;
+      const isArmed = k === armedKillKey;
+      return `<tr data-key="${k}" class="${isSel ? "selected" : ""}">
+        <td><span class="port-pill mono ${p.is_dev_port ? "port-dev" : "port-sys"}">:${p.port}</span></td>
+        <td class="mono ${p.protocol === "TCP" ? "proto-tcp" : "proto-udp"}">${p.protocol}</td>
+        <td class="mono" style="color:var(--muted)">${esc(p.address)}</td>
+        <td class="mono" style="color:var(--muted)">${p.pid}</td>
+        <td style="font-weight:600">${esc(p.process_name)}</td>
+        <td class="mono" style="color:var(--muted)">${p.cpu_percent.toFixed(1)}%</td>
+        <td class="mono" style="color:var(--muted)">${esc(p.memory_label)}</td>
+        <td style="text-align:right">
+          <button class="kill-btn ${isArmed ? "confirm" : ""}" data-kill="${p.pid}" data-port="${p.port}" data-key="${k}">
+            ${isArmed ? "Confirm?" : "Kill"}
+          </button>
+        </td>
+      </tr>`;
+    }).join("");
+    renderFooter(list);
+  }
+
+  $("tbody").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-kill]");
+    if (btn) {
+      e.stopPropagation();
+      const k = btn.dataset.key;
+      if (armedKillKey === k) {
+        post({ action: "kill", pid: Number(btn.dataset.kill), port: Number(btn.dataset.port) });
+        armedKillKey = null;
+      } else {
+        armedKillKey = k;
+        render();
+      }
+      return;
+    }
+    const tr = e.target.closest("tr[data-key]");
+    if (tr) {
+      selectedKey = tr.dataset.key;
+      armedKillKey = null;
+      render();
+    }
+  });
+
+  $("search").addEventListener("input", e => { searchQuery = e.target.value; render(); });
+  $("btnDev").addEventListener("click", () => { devOnly = true; $("btnDev").classList.add("active"); $("btnAll").classList.remove("active"); render(); });
+  $("btnAll").addEventListener("click", () => { devOnly = false; $("btnAll").classList.add("active"); $("btnDev").classList.remove("active"); render(); });
+  $("btnRefresh").addEventListener("click", () => post({ action: "refresh" }));
+
+  document.querySelectorAll("thead th[data-sort]").forEach(th => {
+    th.addEventListener("click", () => {
+      const k = th.dataset.sort;
+      if (sortKey === k) sortAsc = !sortAsc;
+      else { sortKey = k; sortAsc = k === "port" || k === "process_name"; }
+      render();
+    });
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "/" && document.activeElement !== $("search")) {
+      e.preventDefault();
+      $("search").focus();
+    } else if (e.key === "Escape") {
+      if (armedKillKey) { armedKillKey = null; render(); }
+      else if (searchQuery) { searchQuery = ""; $("search").value = ""; render(); }
+    }
+  });
+
+  post({ action: "ready" });
+</script>
+</body>
+</html>
